@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全日本 10 大區域電力監控</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>⚡</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="bolt">⚡</span>
+    <div>
+      <h1>全日本 10 大區域電力監控</h1>
+      <p class="subtitle">資料直接取自各電力公司「でんき予報」公開 CSV ・ 無模擬數據</p>
+    </div>
+  </div>
+
+  <div class="status-cluster">
+    <div class="clock">
+      <span class="clock-label">日本時間 JST</span>
+      <span class="clock-value" id="jst-clock">--:--:--</span>
+    </div>
+    <div class="feed-state" id="feed-state" data-state="loading">
+      <span class="dot"></span><span id="feed-text">載入中…</span>
+    </div>
+    <button type="button" class="btn-retry" id="retry-all">
+      <span class="spin-icon">↻</span> 重新抓取
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <section class="panel map-panel">
+    <div class="panel-head">
+      <h2>區域用電率分布</h2>
+      <p class="hint">點擊地圖區域查看詳細數據</p>
+    </div>
+
+    <div class="map-wrap" id="map-wrap">
+      <div class="map-loading" id="map-loading">地圖載入中…</div>
+    </div>
+
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel detail-panel" id="detail-panel">
+    <div class="detail-empty" id="detail-empty">
+      <p class="detail-empty-icon">🗾</p>
+      <p>從地圖或下方清單選擇一個電力區域</p>
+    </div>
+
+    <div class="detail-body" id="detail-body" hidden>
+      <div class="detail-head">
+        <div>
+          <h2 id="detail-name">—</h2>
+          <p class="detail-utility" id="detail-utility">—</p>
+        </div>
+        <span class="band-chip" id="detail-band">—</span>
+      </div>
+
+      <div class="stats" id="detail-stats"></div>
+
+      <div class="chart-head">
+        <h3>當日用電曲線</h3>
+        <div class="chart-legend">
+          <span class="ck ck-actual">實績（5 分鐘）</span>
+          <span class="ck ck-hourly">整點實績</span>
+          <span class="ck ck-forecast">整點預測</span>
+          <span class="ck ck-supply">供給力</span>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chart-wrap"></div>
+
+      <p class="source-line" id="detail-source"></p>
+    </div>
+  </section>
+
+  <section class="panel list-panel">
+    <div class="panel-head">
+      <h2>10 區總覽</h2>
+      <p class="hint" id="list-summary">—</p>
+    </div>
+    <div class="area-grid" id="area-grid"></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>
+    <strong>資料來源</strong>：各一般送配電事業者公開之「でんき予報」CSV —
+    北海道電力ネットワーク、東北電力ネットワーク、東京電力パワーグリッド、中部電力パワーグリッド、北陸電力送配電、関西電力送配電、中国電力ネットワーク、四国電力送配電、九州電力送配電、沖縄電力。
+    數值單位為<strong>萬kW</strong>，用電率為各電力公司公布值（非本站計算）。
+  </p>
+  <p>
+    <strong>地圖</strong>：<a href="https://github.com/geolonia/japanese-prefectures" target="_blank" rel="noopener">Geolonia／japanese-prefectures</a>，
+    衍生自 Wikipedia「日本地図.svg」，授權 <a href="https://www.gnu.org/licenses/fdl-1.3.html" target="_blank" rel="noopener">GFDL</a>。
+  </p>
+  <p class="caveat">
+    <strong>區域界線說明</strong>：地圖以都道府縣為最小單位著色，但實際供電界線切在縣以下。
+    靜岡縣富士川以東實屬東京電力管內、三重縣南端與福井縣嶺南實屬關西電力管內，本圖分別歸入中部、中部、北陸，屬近似呈現。
+  </p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

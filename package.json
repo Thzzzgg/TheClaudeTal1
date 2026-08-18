@@ -1,0 +1,23 @@
+{
+  "name": "jp-power-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "全日本 10 大區域電力監控 — 直接抓取各電力公司「でんき予報」公開 CSV 的即時用電儀表板",
+  "type": "commonjs",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "worker:dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.123.0"
+  }
+}

@@ -21,6 +21,11 @@ worker/         Cloudflare Workers 版本（無伺服器）
   index.js        Workers fetch handler，只處理 /api/*
 
 public/         前端靜態檔（兩種部署方式共用，原生 HTML/CSS/JS，無建置步驟）
+  index.html      單一頁面骨架，兩種版面共用同一份 DOM
+  theme.js        新／舊版面切換（在 <head> 同步執行，換掉 stylesheet 連結）
+  styles-daylight.css  新版面（預設）
+  styles.css      舊版面（深色監控台）
+  app.js / map.js / chart.js / areas.js  資料、地圖、圖表
 wrangler.jsonc  Cloudflare Workers 部署設定
 ```
 
@@ -33,6 +38,23 @@ npm install && npm start
 ```
 
 開啟 <http://localhost:3000>。
+
+## 版面：新版／舊版
+
+右上角的「新版／舊版」按鈕可以直接對比兩種版面：
+
+- **新版（預設）** — 參考 [godaylight.com](https://godaylight.com) 的視覺語彙：米白底色、
+  大字級 display serif 數字、等寬大寫小標、小圓角白卡、淡紫色特色區塊與深色頁尾。
+- **舊版** — 原本的深色監控台版面，完全保留未改。
+
+兩者是**兩份各自獨立的 stylesheet**，`public/theme.js` 在 `<head>` 同步執行、
+在第一次繪製前就把 `<link>` 換好，所以切換不會閃爍。選擇記在 `localStorage`
+（key `jp-power-ui`）。
+
+地圖填色、圖表線條與卡片色塊是用 attribute／inline style 畫的，沒辦法從 stylesheet
+繼承，因此改成一律透過 CSS custom property 查色（`areas.js` 的 `cssColor()`）。
+兩份 stylesheet 宣告同一組變數名稱（`--band-stable`、`--chart-five`、`--hatch-a`…），
+同一份繪圖程式就能同時服務兩種配色。切換時會重新載入頁面，避免殘留舊配色的 inline style。
 
 ## 資料來源
 
@@ -76,7 +98,7 @@ Cloudflare Workers 版本沒有子行程可用，`worker/fetcher.js` 純用 `fet
 
 ## 部署到 Cloudflare Workers
 
-架構：`worker/index.js` 只處理 `/api/*`；`public/` 底下的靜態檔（`index.html`、`app.js`、`map.js`、`chart.js`、`areas.js`、`japan-map.svg`、`styles.css`）由 Cloudflare 的 Static Assets 直接吐，**完全不經過 Worker**，這由 `wrangler.jsonc` 的 `assets.run_worker_first: ["/api/*"]` 設定，不是程式碼判斷。60 秒快取用 **Workers KV**（`worker/cache.js`），取代 Node 版的記憶體 `Map`。
+架構：`worker/index.js` 只處理 `/api/*`；`public/` 底下的靜態檔（`index.html`、`theme.js`、`app.js`、`map.js`、`chart.js`、`areas.js`、`japan-map.svg`、`styles-daylight.css`、`styles.css`）由 Cloudflare 的 Static Assets 直接吐，**完全不經過 Worker**，這由 `wrangler.jsonc` 的 `assets.run_worker_first: ["/api/*"]` 設定，不是程式碼判斷。60 秒快取用 **Workers KV**（`worker/cache.js`），取代 Node 版的記憶體 `Map`。
 
 ### 步驟
 

@@ -13,9 +13,9 @@
     "directory": "./public",
     "binding": "ASSETS",
     // Only /api/* invokes worker/index.js. Every other request (index.html,
-    // styles.css, app.js, map.js, chart.js, areas.js, japan-map.svg) is
-    // served directly from public/ by Cloudflare's asset layer without
-    // running any Worker code.
+    // theme.js, styles-daylight.css, styles.css, app.js, map.js, chart.js,
+    // areas.js, japan-map.svg) is served directly from public/ by
+    // Cloudflare's asset layer without running any Worker code.
     "run_worker_first": ["/api/*"]
   },
 

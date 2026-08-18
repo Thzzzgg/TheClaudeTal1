@@ -330,3 +330,69 @@ a { color: var(--accent); }
 .chart-axis-title { fill: var(--text-faint); font-size: 10px; }
 .chart-empty { fill: var(--text-faint); font-size: 12px; font-family: var(--sans); }
 .chart-hover-line { stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* ==========================================================================
+   Skin plumbing.
+
+   The Daylight redesign lives in styles-daylight.css; exactly one of the two
+   sheets is loaded at a time (public/theme.js). Everything below keeps the
+   classic console working with the shared markup and the shared colour
+   contract -- the JS reads every band/series colour out of these custom
+   properties so both skins can define their own.
+   ========================================================================== */
+
+:root {
+  --band-stable: #2ea043;
+  --band-tight: #d4a017;
+  --band-severe: #e06c2f;
+  --band-critical: #da3633;
+  --band-nodata: #3d444d;
+  --hatch-a: #2b313d;
+  --hatch-b: #525b6b;
+  --fail: #da3633;
+
+  --chart-five: #4c9aff;
+  --chart-hourly: #7ee787;
+  --chart-forecast: #8b94a7;
+  --chart-supply: #d4a017;
+  --chart-dot-stroke: #0b0e14;
+}
+
+/* Hero, section headers and footer wordmark belong to the redesign only. */
+.v2-only { display: none !important; }
+
+/* Section wrappers collapse so the panels stay direct children of the grid. */
+.band { display: contents; }
+
+.band-chip.is-fail {
+  color: #ff8080;
+  border-color: #5c2a2d;
+  background: rgba(218, 54, 51, 0.14);
+}
+
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.theme-switch button {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button[aria-pressed="true"] {
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-bright);
+}

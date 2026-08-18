@@ -7,7 +7,7 @@
  * colour that could be mistaken for a real reading.
  */
 
-import { PREFECTURE_TO_AREA, AREA_ORDER, colorFor, NO_DATA_COLOR } from './areas.js';
+import { PREFECTURE_TO_AREA, AREA_ORDER, colorFor, cssColor, noDataColor } from './areas.js';
 
 const HATCH_ID = 'nodata-hatch';
 
@@ -24,8 +24,8 @@ function installDefs(svg) {
   defs.innerHTML = `
     <pattern id="${HATCH_ID}" patternUnits="userSpaceOnUse" width="7" height="7"
              patternTransform="rotate(45)">
-      <rect width="7" height="7" fill="#2b313d"></rect>
-      <line x1="0" y1="0" x2="0" y2="7" stroke="#525b6b" stroke-width="3"></line>
+      <rect width="7" height="7" fill="${cssColor('--hatch-a', '#2b313d')}"></rect>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="${cssColor('--hatch-b', '#525b6b')}" stroke-width="3"></line>
     </pattern>`;
   svg.insertBefore(defs, svg.firstChild);
 }
@@ -191,7 +191,8 @@ export function paintMap(areasById) {
 /** Placeholder styling used before the first response arrives. */
 export function paintLoading() {
   if (!svgEl) return;
+  const fill = noDataColor();
   for (const groups of groupsByArea.values()) {
-    for (const g of groups) g.setAttribute('fill', NO_DATA_COLOR);
+    for (const g of groups) g.setAttribute('fill', fill);
   }
 }

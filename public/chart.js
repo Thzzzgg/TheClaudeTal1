@@ -6,6 +6,8 @@
  * to zero, so the chart never implies a measurement that does not exist.
  */
 
+import { cssColor } from './areas.js';
+
 const W = 660;
 const H = 300;
 const M = { top: 14, right: 14, bottom: 28, left: 46 };
@@ -15,12 +17,16 @@ const PLOT_H = H - M.top - M.bottom;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DAY_MINUTES = 24 * 60;
 
-const COLORS = {
-  fiveMin: '#4c9aff',
-  hourly: '#7ee787',
-  forecast: '#8b94a7',
-  supply: '#d4a017',
-};
+/** Series colours come from the active skin; see cssColor() in areas.js. */
+function seriesColors() {
+  return {
+    fiveMin: cssColor('--chart-five', '#4c9aff'),
+    hourly: cssColor('--chart-hourly', '#7ee787'),
+    forecast: cssColor('--chart-forecast', '#8b94a7'),
+    supply: cssColor('--chart-supply', '#d4a017'),
+    dotStroke: cssColor('--chart-dot-stroke', '#0b0e14'),
+  };
+}
 
 /** Split a series into contiguous runs of non-null points. */
 function segments(points, accessor) {
@@ -90,6 +96,7 @@ export function renderChart(container, data) {
     return;
   }
 
+  const COLORS = seriesColors();
   const yMax = niceCeil(Math.max(...values) * 1.06);
   const x = (minutes) => M.left + (minutes / DAY_MINUTES) * PLOT_W;
   const y = (value) => M.top + PLOT_H - (value / yMax) * PLOT_H;
@@ -146,7 +153,7 @@ export function renderChart(container, data) {
     ${dots}
     <line class="chart-hover-line" x1="0" y1="${M.top}" x2="0" y2="${M.top + PLOT_H}"
           style="display:none"></line>
-    <circle class="chart-hover-dot" r="3.5" fill="${COLORS.fiveMin}" stroke="#0b0e14"
+    <circle class="chart-hover-dot" r="3.5" fill="${COLORS.fiveMin}" stroke="${COLORS.dotStroke}"
             stroke-width="1.5" style="display:none"></circle>
     <rect x="${M.left}" y="${M.top}" width="${PLOT_W}" height="${PLOT_H}"
           fill="transparent" class="chart-hit"></rect>

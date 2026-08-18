@@ -8,7 +8,15 @@
 
 import { mountMap, paintMap, paintLoading, setSelected } from './map.js';
 import { renderChart } from './chart.js';
-import { AREA_ORDER, BANDS, NO_DATA_COLOR, bandFor, ERROR_KIND_LABEL } from './areas.js';
+import {
+  AREA_ORDER,
+  BANDS,
+  bandColor,
+  bandFor,
+  cssColor,
+  noDataColor,
+  ERROR_KIND_LABEL,
+} from './areas.js';
 
 const POLL_MS = 5 * 60 * 1000; // matches the utilities' own ~5 minute cadence
 
@@ -30,6 +38,14 @@ const els = {
   chartWrap: document.getElementById('chart-wrap'),
   areaGrid: document.getElementById('area-grid'),
   listSummary: document.getElementById('list-summary'),
+
+  // Hero block: only visible on the Daylight skin, but always populated so a
+  // skin switch never has to re-run anything.
+  heroPeak: document.getElementById('hero-peak'),
+  heroPeakMeta: document.getElementById('hero-peak-meta'),
+  heroOk: document.getElementById('hero-ok'),
+  heroClock: document.getElementById('hero-clock'),
+  heroUpdated: document.getElementById('hero-updated'),
 };
 
 const state = {
@@ -43,13 +59,15 @@ const numberFmt = new Intl.NumberFormat('zh-Hant');
 /* ------------------------------------------------------------------ clock */
 
 function tickClock() {
-  els.clock.textContent = new Intl.DateTimeFormat('zh-Hant', {
+  const now = new Intl.DateTimeFormat('zh-Hant', {
     timeZone: 'Asia/Tokyo',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
   }).format(new Date());
+  els.clock.textContent = now;
+  if (els.heroClock) els.heroClock.textContent = now;
 }
 
 /* ----------------------------------------------------------------- legend */
@@ -59,12 +77,14 @@ function renderLegend() {
     const lower = i === 0 ? 0 : BANDS[i - 1].max;
     const range = band.max === Infinity ? `${lower}% 以上` : `${lower}–${band.max - 1}%`;
     return `<span class="legend-item">
-      <span class="legend-swatch" style="background:${band.color}"></span>
+      <span class="legend-swatch" style="background:${bandColor(band)}"></span>
       ${band.labelZh}<span class="legend-range">${range}</span>
     </span>`;
   });
+  const hatchA = cssColor('--hatch-a', '#2b313d');
+  const hatchB = cssColor('--hatch-b', '#525b6b');
   items.push(`<span class="legend-item">
-      <span class="legend-swatch" style="background:${NO_DATA_COLOR};background-image:repeating-linear-gradient(45deg,#525b6b 0 3px,#2b313d 3px 7px)"></span>
+      <span class="legend-swatch" style="background:${noDataColor()};background-image:repeating-linear-gradient(45deg,${hatchB} 0 3px,${hatchA} 3px 7px)"></span>
       無即時資料／取得失敗
     </span>`);
   els.legend.innerHTML = items.join('');
@@ -88,6 +108,8 @@ async function loadAll({ refresh = false } = {}) {
     state.areas = new Map(payload.areas.map((a) => [a.id, a]));
     render();
 
+    if (els.heroUpdated) els.heroUpdated.textContent = localTimeLabel();
+
     const ok = payload.okCount;
     if (ok === AREA_ORDER.length) setFeed('ok', `10 區資料正常 ・ ${localTimeLabel()}`);
     else if (ok === 0) setFeed('down', `全部區域取得失敗 ・ ${localTimeLabel()}`);
@@ -96,6 +118,7 @@ async function loadAll({ refresh = false } = {}) {
     // The dashboard's own backend is unreachable. Say so plainly and leave any
     // previously shown data alone rather than replacing it with placeholders.
     setFeed('down', `無法連線到本站後端：${err.message}`);
+    if (els.heroUpdated) els.heroUpdated.textContent = '無法連線到本站後端';
   } finally {
     state.loading = false;
     els.retryAll.disabled = false;
@@ -165,6 +188,32 @@ function renderSummary() {
   if (peakArea) bits.push(`目前用電率最高：${peakArea.nameZh} ${peak}%`);
   if (failed > 0) bits.push(`${failed} 區取得失敗`);
   els.listSummary.textContent = bits.join(' ・ ') || '—';
+
+  renderHero({ okCount: ok.length, peak, peakArea });
+}
+
+/**
+ * The Daylight skin opens on three headline figures. They restate what the
+ * summary line already says, so they are derived from the same numbers rather
+ * than recomputed -- and stay em-dashes until the utilities publish a value.
+ */
+function renderHero({ okCount, peak, peakArea }) {
+  if (!els.heroPeak) return;
+
+  if (peakArea && Number.isFinite(peak)) {
+    const band = bandFor(peak);
+    els.heroPeak.textContent = `${peak}%`;
+    els.heroPeak.style.color = bandColor(band);
+    els.heroPeakMeta.textContent = band
+      ? `${peakArea.nameZh} ・ ${band.labelZh}`
+      : peakArea.nameZh;
+  } else {
+    els.heroPeak.textContent = '—';
+    els.heroPeak.style.color = '';
+    els.heroPeakMeta.textContent = '來源未提供用電率';
+  }
+
+  els.heroOk.textContent = `${okCount}／${AREA_ORDER.length}`;
 }
 
 function renderAreaGrid() {
@@ -189,7 +238,7 @@ function renderAreaGrid() {
     }
 
     if (area.status !== 'ok') {
-      card.style.borderLeftColor = '#da3633';
+      card.style.borderLeftColor = cssColor('--fail', '#da3633');
       card.innerHTML = `
         <div class="area-card-name">${meta.nameZh}<span class="area-card-ja">${meta.nameJa}</span></div>
         <div class="area-card-fail">數據取得失敗</div>
@@ -200,10 +249,10 @@ function renderAreaGrid() {
 
     const rate = area.current.rate;
     const band = bandFor(rate);
-    card.style.borderLeftColor = band ? band.color : NO_DATA_COLOR;
+    card.style.borderLeftColor = bandColor(band);
     card.innerHTML = `
       <div class="area-card-name">${meta.nameZh}<span class="area-card-ja">${meta.nameJa}</span></div>
-      <div class="area-card-rate" style="color:${band ? band.color : 'var(--text-faint)'}">
+      <div class="area-card-rate" style="color:${band ? bandColor(band) : 'var(--text-faint)'}">
         ${Number.isFinite(rate) ? `${rate}<span class="stat-unit">%</span>` : '無資料'}
       </div>
       <div class="area-card-sub">${
@@ -247,6 +296,7 @@ function renderDetail() {
 
   if (!area) {
     els.detailBand.textContent = '載入中';
+    els.detailBand.className = 'band-chip';
     els.detailBand.style.cssText = '';
     els.detailStats.innerHTML = '';
     els.chartWrap.innerHTML = '';
@@ -256,8 +306,8 @@ function renderDetail() {
 
   if (area.status !== 'ok') {
     els.detailBand.textContent = '無資料';
-    els.detailBand.style.cssText =
-      'color:#ff8080;border-color:#5c2a2d;background:rgba(218,54,51,0.14)';
+    els.detailBand.className = 'band-chip is-fail';
+    els.detailBand.style.cssText = '';
     els.detailStats.innerHTML = '';
     els.detailSource.innerHTML = '';
     els.chartWrap.innerHTML = `
@@ -276,8 +326,10 @@ function renderDetail() {
   const { current } = area;
   const band = bandFor(current.rate);
   els.detailBand.textContent = band ? `${band.labelZh}（${band.labelJa}）` : '用電率無資料';
-  els.detailBand.style.cssText = band
-    ? `color:${band.color};border-color:${band.color}55;background:${band.color}1c`
+  els.detailBand.className = 'band-chip';
+  const chip = band && bandColor(band);
+  els.detailBand.style.cssText = chip
+    ? `color:${chip};border-color:${chip}55;background:${chip}1c`
     : 'color:var(--text-faint);border-color:var(--border)';
 
   els.detailStats.innerHTML = [

@@ -44,17 +44,49 @@ export const PREFECTURE_TO_AREA = {
 };
 
 /**
+ * Read a colour out of the active skin.
+ *
+ * The map fills, chart strokes and card accents are set as attributes and
+ * inline styles, so they cannot inherit from a stylesheet -- they have to be
+ * looked up. Both skins declare the same custom-property names, which is what
+ * lets the same painting code serve the dark console and the light redesign.
+ * The switch reloads the page (see theme.js), so caching here is safe.
+ */
+const colorCache = new Map();
+
+export function cssColor(name, fallback) {
+  if (colorCache.has(name)) return colorCache.get(name);
+  const declared = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  const value = declared || fallback;
+  colorCache.set(name, value);
+  return value;
+}
+
+/**
  * Usage-rate bands, following the official でんき予報 severity levels used by
  * the utilities themselves rather than thresholds invented for this project.
+ *
+ * `color` is the fallback used only if the skin fails to declare `cssVar`.
  */
 export const BANDS = [
-  { max: 90, key: 'stable', labelZh: '穩定', labelJa: '安定', color: '#2ea043' },
-  { max: 95, key: 'tight', labelZh: '略為吃緊', labelJa: 'やや厳しい', color: '#d4a017' },
-  { max: 97, key: 'severe', labelZh: '吃緊', labelJa: '厳しい', color: '#e06c2f' },
-  { max: Infinity, key: 'critical', labelZh: '非常吃緊', labelJa: '非常に厳しい', color: '#da3633' },
+  { max: 90, key: 'stable', labelZh: '穩定', labelJa: '安定', cssVar: '--band-stable', color: '#2ea043' },
+  { max: 95, key: 'tight', labelZh: '略為吃緊', labelJa: 'やや厳しい', cssVar: '--band-tight', color: '#d4a017' },
+  { max: 97, key: 'severe', labelZh: '吃緊', labelJa: '厳しい', cssVar: '--band-severe', color: '#e06c2f' },
+  { max: Infinity, key: 'critical', labelZh: '非常吃緊', labelJa: '非常に厳しい', cssVar: '--band-critical', color: '#da3633' },
 ];
 
 export const NO_DATA_COLOR = '#3d444d';
+
+/** Skin-aware colour for a band, or the no-data colour when there is none. */
+export function bandColor(band) {
+  return band ? cssColor(band.cssVar, band.color) : noDataColor();
+}
+
+export function noDataColor() {
+  return cssColor('--band-nodata', NO_DATA_COLOR);
+}
 
 /** Resolve a usage rate to its band. `null` means we have no rate to show. */
 export function bandFor(rate) {
@@ -64,9 +96,8 @@ export function bandFor(rate) {
 
 /** Colour for an area payload, including the explicit no-data colour. */
 export function colorFor(area) {
-  if (!area || area.status !== 'ok') return NO_DATA_COLOR;
-  const band = bandFor(area.current && area.current.rate);
-  return band ? band.color : NO_DATA_COLOR;
+  if (!area || area.status !== 'ok') return noDataColor();
+  return bandColor(bandFor(area.current && area.current.rate));
 }
 
 /** Human-readable explanation of an error kind. */

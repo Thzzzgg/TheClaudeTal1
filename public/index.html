@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全日本 10 大區域電力監控</title>
-<link rel="stylesheet" href="styles.css">
+<!-- Swapped in place by theme.js before first paint. See public/theme.js. -->
+<link rel="stylesheet" id="theme-css" href="styles-daylight.css">
+<script src="theme.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>⚡</text></svg>">
 </head>
 <body>
@@ -29,67 +31,119 @@
     <button type="button" class="btn-retry" id="retry-all">
       <span class="spin-icon">↻</span> 重新抓取
     </button>
+    <div class="theme-switch" role="group" aria-label="版面切換">
+      <button type="button" data-theme-choice="daylight" aria-pressed="true">新版</button>
+      <button type="button" data-theme-choice="classic" aria-pressed="false">舊版</button>
+    </div>
   </div>
 </header>
 
+<section class="hero v2-only">
+  <p class="eyebrow">Live ・ でんき予報</p>
+  <h2 class="hero-title">全日本 10 大區域<br>電力即時監控</h2>
+  <p class="hero-lede">
+    每一個數字都來自各一般送配電事業者自己公布的 CSV，約 5 分鐘更新一次。
+    沒有模擬值、沒有內插值 —— 來源缺少的數據，這裡就明白寫著缺少。
+  </p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <p class="hero-stat-label">目前最高用電率</p>
+      <p class="hero-stat-value" id="hero-peak">—</p>
+      <p class="hero-stat-meta" id="hero-peak-meta">等待資料</p>
+    </div>
+    <div class="hero-stat">
+      <p class="hero-stat-label">資料正常區域</p>
+      <p class="hero-stat-value" id="hero-ok">—</p>
+      <p class="hero-stat-meta">共 10 個電力區域</p>
+    </div>
+    <div class="hero-stat">
+      <p class="hero-stat-label">日本時間 JST</p>
+      <p class="hero-stat-value" id="hero-clock">--:--:--</p>
+      <p class="hero-stat-meta" id="hero-updated">尚未更新</p>
+    </div>
+  </div>
+</section>
+
 <main class="layout">
 
-  <section class="panel map-panel">
-    <div class="panel-head">
-      <h2>區域用電率分布</h2>
-      <p class="hint">點擊地圖區域查看詳細數據</p>
-    </div>
+  <div class="band band-map">
+    <header class="section-head v2-only">
+      <p class="eyebrow">01 ／ 即時分布</p>
+      <h2 class="section-title">看見每一區的即時負載</h2>
+      <p class="section-lede">著色依各電力公司公布的用電率，分級沿用官方「でんき予報」的嚴峻度標準，而非本站自訂的門檻。</p>
+    </header>
 
-    <div class="map-wrap" id="map-wrap">
-      <div class="map-loading" id="map-loading">地圖載入中…</div>
-    </div>
-
-    <div class="legend" id="legend"></div>
-  </section>
-
-  <section class="panel detail-panel" id="detail-panel">
-    <div class="detail-empty" id="detail-empty">
-      <p class="detail-empty-icon">🗾</p>
-      <p>從地圖或下方清單選擇一個電力區域</p>
-    </div>
-
-    <div class="detail-body" id="detail-body" hidden>
-      <div class="detail-head">
-        <div>
-          <h2 id="detail-name">—</h2>
-          <p class="detail-utility" id="detail-utility">—</p>
-        </div>
-        <span class="band-chip" id="detail-band">—</span>
+    <section class="panel map-panel">
+      <div class="panel-head">
+        <h2>區域用電率分布</h2>
+        <p class="hint">點擊地圖區域查看詳細數據</p>
       </div>
 
-      <div class="stats" id="detail-stats"></div>
-
-      <div class="chart-head">
-        <h3>當日用電曲線</h3>
-        <div class="chart-legend">
-          <span class="ck ck-actual">實績（5 分鐘）</span>
-          <span class="ck ck-hourly">整點實績</span>
-          <span class="ck ck-forecast">整點預測</span>
-          <span class="ck ck-supply">供給力</span>
-        </div>
+      <div class="map-wrap" id="map-wrap">
+        <div class="map-loading" id="map-loading">地圖載入中…</div>
       </div>
-      <div class="chart-wrap" id="chart-wrap"></div>
 
-      <p class="source-line" id="detail-source"></p>
-    </div>
-  </section>
+      <div class="legend" id="legend"></div>
+    </section>
 
-  <section class="panel list-panel">
-    <div class="panel-head">
-      <h2>10 區總覽</h2>
-      <p class="hint" id="list-summary">—</p>
-    </div>
-    <div class="area-grid" id="area-grid"></div>
-  </section>
+    <section class="panel detail-panel" id="detail-panel">
+      <p class="eyebrow v2-only">區域明細</p>
+
+      <div class="detail-empty" id="detail-empty">
+        <p class="detail-empty-icon">🗾</p>
+        <p>從地圖或下方清單選擇一個電力區域</p>
+      </div>
+
+      <div class="detail-body" id="detail-body" hidden>
+        <div class="detail-head">
+          <div>
+            <h2 id="detail-name">—</h2>
+            <p class="detail-utility" id="detail-utility">—</p>
+          </div>
+          <span class="band-chip" id="detail-band">—</span>
+        </div>
+
+        <div class="stats" id="detail-stats"></div>
+
+        <div class="chart-head">
+          <h3>當日用電曲線</h3>
+          <div class="chart-legend">
+            <span class="ck ck-actual">實績（5 分鐘）</span>
+            <span class="ck ck-hourly">整點實績</span>
+            <span class="ck ck-forecast">整點預測</span>
+            <span class="ck ck-supply">供給力</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chart-wrap"></div>
+
+        <p class="source-line" id="detail-source"></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="band band-list">
+    <header class="section-head v2-only">
+      <p class="eyebrow">02 ／ 十區總覽</p>
+      <h2 class="section-title">十個區域，一眼看完</h2>
+      <p class="section-lede">北海道到沖繩，各自獨立抓取。任何一區抓取失敗都會單獨標示，不會用鄰區的數字頂替。</p>
+    </header>
+
+    <section class="panel list-panel">
+      <div class="panel-head">
+        <h2>10 區總覽</h2>
+        <p class="hint" id="list-summary">—</p>
+      </div>
+      <div class="area-grid" id="area-grid"></div>
+    </section>
+  </div>
 
 </main>
 
 <footer class="footer">
+  <div class="footer-mark v2-only">
+    <p class="eyebrow">No simulated values</p>
+    <p class="footer-mark-title">數據即事實</p>
+  </div>
   <p>
     <strong>資料來源</strong>：各一般送配電事業者公開之「でんき予報」CSV —
     北海道電力ネットワーク、東北電力ネットワーク、東京電力パワーグリッド、中部電力パワーグリッド、北陸電力送配電、関西電力送配電、中国電力ネットワーク、四国電力送配電、九州電力送配電、沖縄電力。
